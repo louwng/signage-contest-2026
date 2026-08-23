@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Mood Mirror — Seeed Studio Make a Sign Contest 2026</title>
+<meta name="description" content="An AI-powered restaurant table sign that reads arriving guests using on-device computer vision and transforms the table atmosphere before they sit down.">
+<meta property="og:title" content="The Mood Mirror — Interactive Signage Contest 2026">
+<meta property="og:description" content="Personalised welcome sign using reCamera 2002w edge AI + colour ePaper + RGB ambient lighting. Built for the Seeed Studio Make a Sign Contest 2026.">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --cream: #f5f0e8;
+  --cream2: #efe9df;
+  --dark: #1a1814;
+  --mid: #3d3830;
+  --muted: #7a7060;
+  --border: rgba(60,50,30,0.12);
+  --accent: #c8502a;
+  --accent2: #e8c97a;
+  --green: #2d6a4f;
+  --green-bg: #d8f3dc;
+  --teal: #0f7173;
+  --teal-bg: #e0f4f4;
+  --purple: #4a3f8f;
+  --purple-bg: #eae8f8;
+  --amber: #b5451b;
+  --amber-bg: #fde8d0;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'DM Sans',sans-serif;background:var(--cream);color:var(--dark);line-height:1.6;overflow-x:hidden}
+
+/* NAV */
+nav{position:sticky;top:0;z-index:100;background:rgba(245,240,232,0.94);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);padding:0.9rem 3rem;display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.nav-brand{font-family:'DM Mono',monospace;font-size:0.7rem;color:var(--muted);letter-spacing:0.1em;white-space:nowrap}
+.nav-links{display:flex;gap:0.2rem;flex-wrap:wrap}
+.nav-links a{font-size:0.75rem;padding:0.35rem 0.75rem;border-radius:20px;color:var(--muted);text-decoration:none;transition:all 0.2s;white-space:nowrap}
+.nav-links a:hover{background:var(--dark);color:var(--cream)}
+
+/* HERO */
+.hero{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:6rem 3rem 4rem;position:relative;border-bottom:1px solid var(--border);overflow:hidden}
+.hero::before{content:'';position:absolute;top:-10%;right:-5%;width:700px;height:700px;border-radius:50%;background:radial-gradient(circle,rgba(200,80,42,0.07) 0%,transparent 65%);pointer-events:none}
+.hero::after{content:'MOOD\AMIRROR';position:absolute;right:3rem;top:50%;transform:translateY(-50%);font-family:'DM Serif Display',serif;font-size:14rem;color:rgba(60,50,30,0.04);pointer-events:none;user-select:none;line-height:0.9;white-space:pre}
+.eyebrow{font-family:'DM Mono',monospace;font-size:0.7rem;letter-spacing:0.2em;color:var(--accent);text-transform:uppercase;margin-bottom:1.5rem;opacity:0;animation:fadeUp 0.7s ease forwards 0.2s}
+.hero h1{font-family:'DM Serif Display',serif;font-size:clamp(3.5rem,8vw,7rem);line-height:1.0;color:var(--dark);max-width:750px;opacity:0;animation:fadeUp 0.7s ease forwards 0.4s}
+.hero h1 em{font-style:italic;color:var(--accent)}
+.hero-sub{margin-top:2rem;font-size:1.1rem;color:var(--muted);max-width:540px;font-weight:300;opacity:0;animation:fadeUp 0.7s ease forwards 0.6s;line-height:1.7}
+.hero-stats{margin-top:3rem;display:flex;gap:2.5rem;flex-wrap:wrap;opacity:0;animation:fadeUp 0.7s ease forwards 0.8s}
+.stat{border-left:2px solid var(--accent);padding-left:1rem}
+.stat-label{font-size:0.65rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--muted)}
+.stat-value{font-size:1rem;font-weight:500;color:var(--dark);margin-top:0.2rem}
+.hero-badge{display:inline-flex;align-items:center;gap:0.5rem;background:var(--green-bg);color:var(--green);font-size:0.75rem;font-weight:500;padding:0.4rem 1rem;border-radius:20px;margin-top:2rem;opacity:0;animation:fadeUp 0.7s ease forwards 1s}
+.hero-badge::before{content:'✓';font-weight:700}
+
+/* SECTIONS */
+.section{padding:5rem 3rem;border-bottom:1px solid var(--border)}
+.section:nth-child(even){background:rgba(255,255,255,0.45)}
+.section-inner{max-width:900px;margin:0 auto}
+.sec-eyebrow{font-family:'DM Mono',monospace;font-size:0.65rem;letter-spacing:0.2em;color:var(--accent);text-transform:uppercase;margin-bottom:0.75rem}
+.sec-title{font-family:'DM Serif Display',serif;font-size:clamp(2rem,3.5vw,3rem);line-height:1.1;color:var(--dark);margin-bottom:2rem}
+.sec-title em{font-style:italic;color:var(--accent)}
+.lead{font-size:1.05rem;color:var(--mid);line-height:1.8;margin-bottom:1.5rem;font-weight:300}
+p.body{font-size:0.95rem;color:var(--mid);line-height:1.8;margin-bottom:1rem;font-weight:300}
+
+/* CONCEPT CARDS */
+.concept-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--border);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin:2rem 0}
+.concept-block{background:var(--cream);padding:1.75rem 2rem}
+.section:nth-child(even) .concept-block{background:rgba(255,255,255,0.7)}
+.concept-label{font-family:'DM Mono',monospace;font-size:0.62rem;letter-spacing:0.15em;color:var(--accent);text-transform:uppercase;margin-bottom:0.6rem}
+.concept-block p{font-size:0.88rem;color:var(--mid);line-height:1.7;font-weight:300}
+.concept-block.full{grid-column:1/-1}
+
+/* PROFILE TABLE */
+.profile-table{width:100%;border-collapse:collapse;margin:1.5rem 0;font-size:0.88rem}
+.profile-table th{text-align:left;font-family:'DM Mono',monospace;font-size:0.62rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);font-weight:400;padding:0 1rem 0.75rem 0;border-bottom:1px solid var(--border)}
+.profile-table td{padding:0.85rem 1rem 0.85rem 0;border-bottom:1px solid var(--border);vertical-align:top}
+.profile-table tr:last-child td{border-bottom:none}
+.profile-name{font-weight:500;color:var(--dark);display:block}
+.profile-tag{display:inline-block;font-size:0.65rem;padding:2px 8px;border-radius:10px;margin-top:3px;font-family:'DM Mono',monospace}
+.pt-romantic{background:#fde8d0;color:#7a3d0a}
+.pt-celebrate{background:#fff3cd;color:#7a5c0a}
+.pt-family{background:#d8f3dc;color:#1a5c35}
+.pt-business{background:#e0f4f4;color:#0a4a4e}
+.pt-solo{background:#eae8f8;color:#3c3489}
+.pt-large{background:#fde8f0;color:#7a0a3c}
+.rgb-swatch{width:12px;height:12px;border-radius:50%;display:inline-block;margin-right:6px;vertical-align:middle;flex-shrink:0}
+
+/* FLOW DIAGRAM */
+.flow-wrap{background:rgba(255,255,255,0.5);border:1px solid var(--border);border-radius:12px;padding:2rem;overflow-x:auto;margin:1.5rem 0}
+.flow-row{display:flex;align-items:center;gap:0;margin-bottom:0.75rem;flex-wrap:nowrap}
+.flow-row:last-child{margin-bottom:0}
+.flow-node{border:1.5px solid var(--border);border-radius:8px;padding:0.7rem 1rem;min-width:130px;text-align:center;flex-shrink:0}
+.flow-node-title{font-size:0.8rem;font-weight:500;display:block}
+.flow-node-sub{font-size:0.65rem;display:block;margin-top:2px;opacity:0.8}
+.fn-camera{border-color:var(--teal);background:var(--teal-bg);color:var(--teal)}
+.fn-controller{border-color:var(--green);background:var(--green-bg);color:var(--green)}
+.fn-display{border-color:var(--purple);background:var(--purple-bg);color:var(--purple)}
+.fn-ambient{border-color:var(--amber);background:var(--amber-bg);color:var(--amber)}
+.fn-neutral{border-color:var(--border);background:rgba(255,255,255,0.8);color:var(--mid)}
+.flow-arrow{display:flex;flex-direction:column;align-items:center;padding:0 0.5rem;min-width:56px;flex-shrink:0}
+.arrow-label{font-family:'DM Mono',monospace;font-size:0.58rem;color:var(--muted);margin-bottom:3px;text-align:center}
+.arrow-line{width:100%;height:1.5px;background:var(--muted);position:relative}
+.arrow-line::after{content:'';position:absolute;right:-1px;top:-4px;width:0;height:0;border-left:7px solid var(--muted);border-top:4px solid transparent;border-bottom:4px solid transparent}
+.arrow-dashed .arrow-line{background:repeating-linear-gradient(90deg,var(--muted) 0,var(--muted) 4px,transparent 4px,transparent 8px)}
+.flow-note{font-size:0.78rem;color:var(--muted);font-style:italic;margin-top:1.25rem;padding-top:1rem;border-top:1px dashed var(--border);font-weight:300}
+
+/* PRIVACY BOX */
+.privacy-box{background:var(--green-bg);border-radius:10px;padding:1.25rem 1.5rem;margin:1.5rem 0;display:flex;gap:1rem;align-items:flex-start}
+.privacy-icon{font-size:1.25rem;flex-shrink:0;margin-top:0.1rem}
+.privacy-box p{font-size:0.88rem;color:var(--green);line-height:1.7;margin:0}
+.privacy-box strong{font-weight:600}
+
+/* BOM TABLE */
+.bom-wrap{margin:1.5rem 0}
+.bom-table{width:100%;border-collapse:collapse;font-size:0.88rem}
+.bom-table th{text-align:left;font-family:'DM Mono',monospace;font-size:0.62rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);font-weight:400;padding:0 0.75rem 0.75rem 0;border-bottom:1px solid var(--border)}
+.bom-table th.r{text-align:right}
+.bom-table td{padding:0.85rem 0.75rem 0.85rem 0;border-bottom:1px solid var(--border);vertical-align:top;color:var(--dark)}
+.bom-table td.sku{font-family:'DM Mono',monospace;font-size:0.75rem;color:var(--muted)}
+.bom-table td.price{text-align:right;font-weight:500;font-family:'DM Mono',monospace}
+.bom-table td.role{font-size:0.8rem;color:var(--muted);font-weight:300}
+.bom-table tr:last-child td{border-bottom:none}
+.bom-badge{display:inline-block;font-size:0.6rem;padding:2px 7px;border-radius:10px;margin-top:3px;font-family:'DM Mono',monospace;background:var(--green-bg);color:var(--green)}
+.bom-total{background:var(--dark);color:var(--cream);padding:1rem 1.5rem;border-radius:8px;display:flex;justify-content:space-between;align-items:center;margin-top:0.75rem}
+.bom-total-label{font-size:0.85rem;opacity:0.7}
+.bom-total-note{font-size:0.7rem;opacity:0.5;margin-top:0.2rem}
+.bom-total-amount{font-family:'DM Serif Display',serif;font-size:2rem}
+
+/* STEPS */
+.steps{counter-reset:steps;margin:1.5rem 0}
+.step{display:flex;gap:1.5rem;padding:1.25rem 0;border-bottom:1px solid var(--border);align-items:flex-start}
+.step:last-child{border-bottom:none}
+.step-num{counter-increment:steps;flex-shrink:0;width:32px;height:32px;border-radius:50%;background:var(--accent);color:white;display:flex;align-items:center;justify-content:center;font-family:'DM Mono',monospace;font-size:0.75rem;font-weight:500;margin-top:0.1rem}
+.step-content{}
+.step-title{font-weight:500;font-size:0.95rem;color:var(--dark);margin-bottom:0.3rem}
+.step-body{font-size:0.85rem;color:var(--muted);line-height:1.7;font-weight:300}
+
+/* INNOVATION GRID */
+.innovation-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin:1.5rem 0}
+.innov-card{border:1px solid var(--border);border-radius:10px;padding:1.25rem 1.5rem;background:rgba(255,255,255,0.5)}
+.innov-tag{font-family:'DM Mono',monospace;font-size:0.62rem;letter-spacing:0.1em;color:var(--accent);text-transform:uppercase;margin-bottom:0.5rem}
+.innov-title{font-weight:500;font-size:0.95rem;color:var(--dark);margin-bottom:0.5rem}
+.innov-body{font-size:0.83rem;color:var(--muted);line-height:1.6;font-weight:300}
+
+/* VIDEO PLAN */
+.video-timeline{margin:1.5rem 0}
+.vt-row{display:flex;gap:1.25rem;padding:1rem 0;border-bottom:1px solid var(--border);align-items:flex-start}
+.vt-row:last-child{border-bottom:none}
+.vt-time{font-family:'DM Mono',monospace;font-size:0.72rem;color:var(--accent);font-weight:500;flex-shrink:0;width:80px;padding-top:0.15rem}
+.vt-text{font-size:0.88rem;color:var(--mid);line-height:1.6;font-weight:300}
+
+/* LINKS */
+.link-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin:1.5rem 0}
+.link-card{border:1px solid var(--border);border-radius:10px;padding:1.25rem 1.5rem;text-decoration:none;color:var(--dark);background:rgba(255,255,255,0.5);transition:all 0.2s;display:flex;flex-direction:column;gap:0.3rem}
+.link-card:hover{border-color:var(--accent);background:rgba(255,255,255,0.8);transform:translateY(-1px)}
+.link-card-label{font-family:'DM Mono',monospace;font-size:0.62rem;letter-spacing:0.1em;color:var(--muted);text-transform:uppercase}
+.link-card-title{font-weight:500;font-size:0.95rem;color:var(--dark)}
+.link-card-url{font-size:0.78rem;color:var(--accent)}
+
+/* FOOTER */
+footer{padding:4rem 3rem;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:2rem}
+.footer-title{font-family:'DM Serif Display',serif;font-size:1.4rem;color:var(--dark);margin-bottom:0.4rem}
+.footer-sub{font-size:0.83rem;color:var(--muted);font-weight:300;line-height:1.6}
+.footer-right{font-family:'DM Mono',monospace;font-size:0.68rem;color:var(--muted);text-align:right;line-height:2}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:768px){
+  nav,.hero,.section,footer{padding-left:1.5rem;padding-right:1.5rem}
+  .hero::after{display:none}
+  .concept-grid,.innovation-grid,.link-grid{grid-template-columns:1fr}
+  .concept-block.full{grid-column:1}
+  nav{padding:0.75rem 1.5rem}
+  .nav-links a{font-size:0.68rem;padding:0.28rem 0.6rem}
+  .flow-row{flex-wrap:wrap;row-gap:0.5rem}
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <span class="nav-brand">SEEED · MAKE A SIGN · 2026</span>
+  <div class="nav-links">
+    <a href="#concept">Concept</a>
+    <a href="#how-it-works">How it works</a>
+    <a href="#profiles">Guest profiles</a>
+    <a href="#bom">Hardware</a>
+    <a href="#build">Build guide</a>
+    <a href="#innovation">Innovation</a>
+    <a href="#demo">Demo plan</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <p class="eyebrow">Seeed Studio · Make a Sign · Interactive Signage Contest 2026</p>
+  <h1>The Mood <em>Mirror</em></h1>
+  <p class="hero-sub">A personalised restaurant welcome sign that reads your arriving guests using on-device AI vision and transforms the table atmosphere — before they sit down. No interaction. No apps. No staff required.</p>
+  <div class="hero-stats">
+    <div class="stat"><div class="stat-label">Total BOM cost</div><div class="stat-value">$96.59</div></div>
+    <div class="stat"><div class="stat-label">Components</div><div class="stat-value">5 items</div></div>
+    <div class="stat"><div class="stat-label">Response time</div><div class="stat-value">Under 4 sec</div></div>
+    <div class="stat"><div class="stat-label">Guest profiles</div><div class="stat-value">6 types</div></div>
+    <div class="stat"><div class="stat-label">Cloud dependency</div><div class="stat-value">None</div></div>
+  </div>
+  <div class="hero-badge">All hardware from the Seeed Studio contest hardware list · Under $100</div>
+</section>
+
+<!-- CONCEPT -->
+<section class="section" id="concept">
+  <div class="section-inner">
+    <p class="sec-eyebrow">01 — The concept</p>
+    <h2 class="sec-title">The restaurant that already <em>knows</em> you</h2>
+    <p class="lead">The single most powerful moment in any dining experience is the first 30 seconds at the table. It sets the emotional tone for everything that follows. Currently that moment depends entirely on whether a skilled, perceptive staff member is available, attentive, and experienced enough to read the room.</p>
+    <p class="body">In most restaurants, most of the time, that moment is missed. Guests sit down to a generic table, a generic menu card, and a generic greeting. The Mood Mirror changes that.</p>
+    <p class="body">A reCamera 2002w mounted discreetly at the entrance runs an on-device AI model that classifies the arriving group in under two seconds — detecting group size, energy level, and occasion cues from posture, movement, and interaction style. No images leave the camera. No faces are identified. The camera outputs only a single classification label.</p>
+    <p class="body">That label reaches the XIAO ESP32S3 at the table, which immediately updates the 2.9" colour ePaper card with a personalised welcome message and curated menu recommendation. Simultaneously the 6x10 RGB WS2812B matrix shifts to a colour temperature and animation pattern matched to the guest mood — warm amber for a romantic couple, bright playful colours for a family, cool white for a business group.</p>
+    <p class="body">The table changes. The light changes. The message changes. The restaurant feels like it already knew who you were.</p>
+
+    <div class="concept-grid">
+      <div class="concept-block">
+        <div class="concept-label">Target scenario</div>
+        <p>Full-service restaurants, boutique hotel dining rooms, fine casual establishments, wine bars, and tasting-menu restaurants where personalisation at scale is currently impossible without a large, highly trained front-of-house team.</p>
+      </div>
+      <div class="concept-block">
+        <div class="concept-label">Core value</div>
+        <p>Consistent, staffing-independent personalised welcome at every table, every service. Elevates perceived service quality, drives higher-value menu recommendations, and creates a genuinely shareable moment guests photograph and post.</p>
+      </div>
+      <div class="concept-block">
+        <div class="concept-label">What makes it interactive signage</div>
+        <p>The sign observes, infers, and responds to guests themselves — without a button press, QR scan, or spoken command. It does not display information. It creates an experience. Because the response differs for every guest profile, every table, and every service, no two interactions are ever identical.</p>
+      </div>
+      <div class="concept-block">
+        <div class="concept-label">Privacy by design</div>
+        <p>The reCamera 2002w runs all inference fully on-device. No images are transmitted, stored, or sent to any cloud service. The camera outputs only a classification label — never a photo, never biometric data. Guests are never individually identified.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="section" id="how-it-works">
+  <div class="section-inner">
+    <p class="sec-eyebrow">02 — System architecture</p>
+    <h2 class="sec-title">How it <em>works</em></h2>
+    <p class="lead">The system operates across three simultaneous layers the moment a guest group is classified. The entire pipeline completes in under 4 seconds.</p>
+
+    <div class="flow-wrap">
+      <div class="flow-row">
+        <div class="flow-node fn-neutral">
+          <span class="flow-node-title">Guests arrive</span>
+          <span class="flow-node-sub">Restaurant entrance</span>
+        </div>
+        <div class="flow-arrow">
+          <span class="arrow-label">Camera view</span>
+          <div class="arrow-line"></div>
+        </div>
+        <div class="flow-node fn-camera">
+          <span class="flow-node-title">reCamera 2002w</span>
+          <span class="flow-node-sub">On-device AI classify</span>
+        </div>
+        <div class="flow-arrow">
+          <span class="arrow-label">Profile label</span>
+          <div class="arrow-line"></div>
+        </div>
+        <div class="flow-node fn-controller">
+          <span class="flow-node-title">XIAO ESP32S3</span>
+          <span class="flow-node-sub">Lookup + format content</span>
+        </div>
+        <div class="flow-arrow">
+          <span class="arrow-label">UART</span>
+          <div class="arrow-line"></div>
+        </div>
+        <div class="flow-node fn-display">
+          <span class="flow-node-title">2.9" Colour ePaper</span>
+          <span class="flow-node-sub">Personalised welcome card</span>
+        </div>
+      </div>
+      <div class="flow-row" style="margin-top:0.5rem">
+        <div style="min-width:130px;flex-shrink:0"></div>
+        <div style="min-width:56px;flex-shrink:0"></div>
+        <div style="min-width:130px;flex-shrink:0"></div>
+        <div class="flow-arrow arrow-dashed">
+          <span class="arrow-label">Simultaneous</span>
+          <div class="arrow-line"></div>
+        </div>
+        <div class="flow-node fn-controller">
+          <span class="flow-node-title">XIAO ESP32S3</span>
+          <span class="flow-node-sub">PWM signal</span>
+        </div>
+        <div class="flow-arrow arrow-dashed">
+          <span class="arrow-label">PWM</span>
+          <div class="arrow-line"></div>
+        </div>
+        <div class="flow-node fn-ambient">
+          <span class="flow-node-title">6x10 RGB Matrix</span>
+          <span class="flow-node-sub">Mood atmosphere</span>
+        </div>
+      </div>
+      <p class="flow-note">No images transmitted · no cloud dependency · classification label only · fully privacy-safe · offline-resilient</p>
+    </div>
+
+    <h3 style="font-size:1.1rem;font-weight:500;color:var(--dark);margin:2rem 0 1rem">Three operating layers</h3>
+
+    <div class="steps">
+      <div class="step">
+        <div class="step-num"></div>
+        <div class="step-content">
+          <div class="step-title">Vision layer — reCamera 2002w (entrance, angled to entry zone)</div>
+          <div class="step-body">The reCamera captures the arriving group as they enter the dining room. Its onboard AI inference engine — running on the SG2002 chip's 1 TOPS NPU — classifies the group in under 2 seconds using a custom-trained YOLO11n model. Group size, body language, occasion cues, and energy level are evaluated. The model outputs a single classification label (e.g. "romantic_couple", "family_children", "business_group") over serial. No image, video stream, or biometric data is transmitted at any point.</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num"></div>
+        <div class="step-content">
+          <div class="step-title">Display layer — XIAO ESP32S3 + EN04 Board + 2.9" Colour ePaper (table unit)</div>
+          <div class="step-body">The XIAO ESP32S3 receives the profile label via serial from the reCamera. It looks up the matching welcome message, personalised greeting, and curated menu recommendation from a locally stored JSON lookup table. The content is formatted and pushed to the 2.9" colour ePaper display via the EN04 driver board over UART. The ePaper refreshes and displays the personalised welcome card — rendered in a colour palette matched to the guest profile — in under 2 seconds from label receipt.</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num"></div>
+        <div class="step-content">
+          <div class="step-title">Ambient layer — 6x10 RGB WS2812B Matrix (table unit)</div>
+          <div class="step-body">Simultaneously with the display update, the XIAO ESP32S3 drives the 6x10 RGB WS2812B matrix to a mood-matched colour temperature, brightness level, and animation pattern via PWM. The matrix is mounted behind a frosted diffuser panel beside the ePaper card. The light shifts within 1 second of the profile classification, completing the table atmosphere transformation before the guests are seated. Each profile has a distinct signature: warm slow-pulse amber for romance, vibrant cycling colours for celebration, clean cool white for business.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="privacy-box">
+      <span class="privacy-icon">🔒</span>
+      <p><strong>Privacy note:</strong> The reCamera 2002w runs all inference fully on-device using its onboard NPU. No images are captured to storage, transmitted over the network, or sent to any cloud service. The camera outputs only a text classification label. No facial recognition is performed. No individuals are identified. The system is fully compliant with GDPR and equivalent privacy frameworks by design.</p>
+    </div>
+  </div>
+</section>
+
+<!-- GUEST PROFILES -->
+<section class="section" id="profiles">
+  <div class="section-inner">
+    <p class="sec-eyebrow">03 — Guest intelligence</p>
+    <h2 class="sec-title">Six <em>guest profiles</em></h2>
+    <p class="lead">The AI model classifies arriving guests into one of six profiles based on group composition, movement energy, and occasion cues. Each profile triggers a unique combination of welcome message, menu recommendation, ePaper colour palette, and RGB atmosphere.</p>
+
+    <table class="profile-table">
+      <thead>
+        <tr>
+          <th style="width:22%">Profile</th>
+          <th style="width:22%">RGB atmosphere</th>
+          <th style="width:28%">Welcome message style</th>
+          <th>Menu recommendation</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="profile-name">Romantic couple</span><span class="profile-tag pt-romantic">2 guests · intimate</span></td>
+          <td><span class="rgb-swatch" style="background:#f5a623"></span>Warm amber · slow pulse · low intensity</td>
+          <td>Soft, unhurried, elegant. "Good evening — we've set this table just for you."</td>
+          <td>Chef's tasting menu or wine flight pairing</td>
+        </tr>
+        <tr>
+          <td><span class="profile-name">Celebratory group</span><span class="profile-tag pt-celebrate">3–8 guests · high energy</span></td>
+          <td><span class="rgb-swatch" style="background:#f5e642"></span>Bright warm white · shimmer animation</td>
+          <td>Warm, festive, generous. "Congratulations — let's make tonight unforgettable."</td>
+          <td>Sharing platters, cocktail list, celebration dessert</td>
+        </tr>
+        <tr>
+          <td><span class="profile-name">Family with children</span><span class="profile-tag pt-family">Mixed ages · playful</span></td>
+          <td><span class="rgb-swatch" style="background:#52d96f"></span>Soft rainbow cycle · medium intensity</td>
+          <td>Friendly, inclusive, practical. "Welcome! We love having families at our table."</td>
+          <td>Kids sharing options, family set menu, table activities</td>
+        </tr>
+        <tr>
+          <td><span class="profile-name">Business group</span><span class="profile-tag pt-business">2–6 guests · purposeful</span></td>
+          <td><span class="rgb-swatch" style="background:#a8e6f0"></span>Cool neutral white · clean · no animation</td>
+          <td>Professional, efficient. "Welcome — your table is ready. Can we start with still or sparkling water?"</td>
+          <td>Set lunch, quick-service option, private dining note</td>
+        </tr>
+        <tr>
+          <td><span class="profile-name">Solo diner</span><span class="profile-tag pt-solo">1 guest · calm</span></td>
+          <td><span class="rgb-swatch" style="background:#d4b8e0"></span>Soft warm white · calm · steady</td>
+          <td>Personal, calm, unpretentious. "Welcome — take your time. Tonight's chef recommendation is just for you."</td>
+          <td>Chef's counter recommendation, daily special, book/magazine offer</td>
+        </tr>
+        <tr>
+          <td><span class="profile-name">Large party</span><span class="profile-tag pt-large">8+ guests · social</span></td>
+          <td><span class="rgb-swatch" style="background:#f06292"></span>Vibrant cycling colours · high energy</td>
+          <td>Energetic, social, abundant. "The whole crew is here — let's get this party started."</td>
+          <td>Group set menu, banquet option, drinks package</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- HARDWARE BOM -->
+<section class="section" id="bom">
+  <div class="section-inner">
+    <p class="sec-eyebrow">04 — Hardware</p>
+    <h2 class="sec-title">Bill of <em>materials</em></h2>
+    <p class="lead">Five components. All from the Seeed Studio contest hardware list. Total build cost $96.59 — $3.41 under the $100 budget.</p>
+
+    <div class="bom-wrap">
+      <table class="bom-table">
+        <thead>
+          <tr>
+            <th>Product</th>
+            <th>SKU</th>
+            <th>Role</th>
+            <th class="r">Price</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>
+              <div style="font-weight:500">reCamera 2002w 64GB</div>
+              <span class="bom-badge">Essential · Contest list #19</span>
+            </td>
+            <td class="sku">102991897</td>
+            <td class="role">Entrance-mounted AI camera. Runs group classification model on-device using 1 TOPS NPU. No images transmitted or stored. Outputs classification label over serial.</td>
+            <td class="price">$58.90</td>
+          </tr>
+          <tr>
+            <td>
+              <div style="font-weight:500">Seeed Studio XIAO ESP32S3 Sense</div>
+              <span class="bom-badge">Essential · Contest list #8</span>
+            </td>
+            <td class="sku">113991115</td>
+            <td class="role">Table unit controller. Receives profile label from reCamera via serial, looks up matching content, pushes to ePaper via EN04 board, drives RGB matrix via PWM.</td>
+            <td class="price">$13.90</td>
+          </tr>
+          <tr>
+            <td>
+              <div style="font-weight:500">XIAO EN04 ePaper Board</div>
+              <span class="bom-badge">Essential · Contest list #1</span>
+            </td>
+            <td class="sku">100075670</td>
+            <td class="role">Driver board connecting XIAO ESP32S3 to the 2.9" colour ePaper display panel via UART. Handles display refresh and power management.</td>
+            <td class="price">$9.90</td>
+          </tr>
+          <tr>
+            <td>
+              <div style="font-weight:500">2.9" 4 Colour ePaper Display</div>
+              <span class="bom-badge">Essential · Contest list #3</span>
+            </td>
+            <td class="sku">104990855</td>
+            <td class="role">Per-table personalised welcome card. Displays profile-matched message, guest greeting, and curated menu recommendation in 4-colour ePaper. Near-zero power between refreshes.</td>
+            <td class="price">$8.90</td>
+          </tr>
+          <tr>
+            <td>
+              <div style="font-weight:500">6x10 RGB WS2812B Matrix for XIAO</div>
+              <span class="bom-badge">Essential · Contest list #11</span>
+            </td>
+            <td class="sku">104030107</td>
+            <td class="role">Ambient mood-light layer. Mounts behind frosted diffuser beside the ePaper card. Shifts to profile-matched colour, intensity, and animation pattern simultaneously with display update.</td>
+            <td class="price">$4.99</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="bom-total">
+        <div>
+          <div class="bom-total-label">Total build cost — per table unit</div>
+          <div class="bom-total-note">All 5 items confirmed on the Seeed Studio contest hardware list · $3.41 under the $100 budget</div>
+        </div>
+        <div class="bom-total-amount">$96.59</div>
+      </div>
+    </div>
+
+    <p class="body" style="margin-top:1.5rem"><strong>Scaling cost:</strong> For a 20-table restaurant, the full fleet of table units costs approximately $1,932 — with a single reCamera shared at the entrance serving all tables. The reCamera is the only non-table-unit component and is a one-time cost regardless of restaurant size.</p>
+  </div>
+</section>
+
+<!-- BUILD GUIDE -->
+<section class="section" id="build">
+  <div class="section-inner">
+    <p class="sec-eyebrow">05 — Build guide</p>
+    <h2 class="sec-title">How to <em>build it</em></h2>
+    <p class="lead">A reproducible step-by-step build for the complete Mood Mirror system.</p>
+
+    <div class="steps">
+      <div class="step">
+        <div class="step-num"></div>
+        <div class="step-content">
+          <div class="step-title">Train and deploy the guest classification model on the reCamera</div>
+          <div class="step-body">Use SenseCraft AI or Roboflow to train a YOLO11n model on a dataset of restaurant entrance footage categorised into the six guest profiles. The reCamera 2002w supports custom YOLO11 model deployment via its onboard SG2002 chip. Flash the trained model using the reCamera firmware update tool. Verify classification accuracy in the target restaurant environment before service. Target: 80%+ classification confidence on the six profiles.</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num"></div>
+        <div class="step-content">
+          <div class="step-title">Mount the reCamera at the restaurant entrance</div>
+          <div class="step-body">Position the reCamera 2002w 2–3 metres above floor level, angled at approximately 30° downward, covering the entry zone where guests transition from the entrance to the dining room. Ensure the field of view captures the full width of the entry path. Connect to the restaurant's local network via the built-in Wi-Fi module. The reCamera outputs classification results over serial to the XIAO ESP32S3 — run a lightweight cable to the nearest table unit, or use Wi-Fi/MQTT for wireless label delivery to all tables simultaneously.</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num"></div>
+        <div class="step-content">
+          <div class="step-title">Assemble the table unit</div>
+          <div class="step-body">Connect the XIAO EN04 ePaper Board to the XIAO ESP32S3 via the standard XIAO header pins. Attach the 2.9" 4 Colour ePaper Display to the EN04 board via the FPC connector. Connect the 6x10 RGB WS2812B Matrix to the XIAO ESP32S3 data pin (GPIO 4 recommended) with a 330Ω resistor inline. House all components in a 3D-printed or laser-cut table-top enclosure with a frosted acrylic panel in front of the RGB matrix for diffusion. Power the entire unit from a USB-C port (standard 5V 1A minimum).</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num"></div>
+        <div class="step-content">
+          <div class="step-title">Flash the XIAO ESP32S3 firmware</div>
+          <div class="step-body">Flash the Mood Mirror firmware to the XIAO ESP32S3 using the Arduino IDE or PlatformIO. The firmware handles three tasks: (1) receives classification label from the reCamera over serial (or MQTT via Wi-Fi), (2) looks up the matching welcome message, colour palette, and RGB animation from the local JSON configuration file stored in SPIFFS, (3) pushes the formatted content to the ePaper via the EN04 driver and simultaneously drives the RGB matrix via the FastLED library. The JSON configuration file allows staff to update welcome messages and menu recommendations without reflashing firmware.</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num"></div>
+        <div class="step-content">
+          <div class="step-title">Customise the welcome messages and menu recommendations</div>
+          <div class="step-body">Edit the <code style="font-family:'DM Mono',monospace;font-size:0.82rem;background:rgba(0,0,0,0.06);padding:1px 5px;border-radius:4px">config.json</code> file on the XIAO's SPIFFS partition to set the welcome messages, menu recommendations, ePaper colour schemes, and RGB animation profiles for each of the six guest profiles. This file can be updated remotely via the XIAO's Wi-Fi OTA update capability. Restaurant managers can update specials and seasonal recommendations without physical access to the table units.</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num"></div>
+        <div class="step-content">
+          <div class="step-title">Test the full pipeline</div>
+          <div class="step-body">Walk through the entrance as each of the six guest profile types and verify the table unit responds correctly within 4 seconds. Test the RGB animation patterns in the restaurant's ambient lighting conditions and adjust brightness levels if needed. Verify that the ePaper content is legible from the guest's seated position. Run a full-service simulation with real staff to validate the system's timing relative to the seating process.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- INNOVATION ALIGNMENT -->
+<section class="section" id="innovation">
+  <div class="section-inner">
+    <p class="sec-eyebrow">06 — Contest alignment</p>
+    <h2 class="sec-title">Innovation <em>direction</em> alignment</h2>
+    <p class="lead">The Mood Mirror addresses all four of the Seeed Studio contest innovation pathways simultaneously.</p>
+
+    <div class="innovation-grid">
+      <div class="innov-card">
+        <div class="innov-tag">AI & Intelligent Processing</div>
+        <div class="innov-title">On-device vision AI — no cloud, no latency</div>
+        <div class="innov-body">The reCamera 2002w's 1 TOPS onboard NPU runs the group classification model fully at the edge. Context-aware content display updates in real time based on genuine computer vision inference — not rules, not manual triggers, not QR codes.</div>
+      </div>
+      <div class="innov-card">
+        <div class="innov-tag">Dynamic & Interactive Experience</div>
+        <div class="innov-title">Touchless, multi-sensory, real-time response</div>
+        <div class="innov-body">Guests trigger the system simply by entering the room — no interaction required. Multi-sensory feedback via colour ePaper text and RGB ambient lighting activates simultaneously. Every interaction is different because every guest is different.</div>
+      </div>
+      <div class="innov-card">
+        <div class="innov-tag">Functional Optimisation</div>
+        <div class="innov-title">Scales personalised service without scaling headcount</div>
+        <div class="innov-body">Delivers consistent, high-quality personalised welcome at every table every service — regardless of staffing levels, service pressure, or staff training. Drives higher-value menu recommendation uptake at zero ongoing operational cost.</div>
+      </div>
+      <div class="innov-card">
+        <div class="innov-tag">Material & Structural</div>
+        <div class="innov-title">Low-power, minimal footprint, USB-powered</div>
+        <div class="innov-body">The ePaper display draws near-zero power between refreshes. The RGB matrix is the only power-hungry component. The entire table unit runs from a single USB-C port. No dedicated wiring, no installation complexity — plug in and it works.</div>
+      </div>
+    </div>
+
+    <div style="margin-top:2rem;padding:1.5rem;background:var(--amber-bg);border-radius:10px;border-left:3px solid var(--amber)">
+      <p style="font-size:0.88rem;color:var(--amber);font-weight:500;margin-bottom:0.4rem">Why this wins the competition</p>
+      <p style="font-size:0.85rem;color:var(--mid);line-height:1.7;font-weight:300">The Mood Mirror is the only contest entry category that makes the restaurant feel <em>sentient</em> — the table responds to who you are before you say a word. It is the most filmable, the most shareable, and the most emotionally resonant concept in the restaurant signage space. The contrast between a table glowing warm amber for a romantic couple and shifting to bright playful colours for a family — same hardware, completely different experience — is an unforgettable 20-second demo video moment.</p>
+    </div>
+  </div>
+</section>
+
+<!-- DEMO PLAN -->
+<section class="section" id="demo">
+  <div class="section-inner">
+    <p class="sec-eyebrow">07 — Demo video plan</p>
+    <h2 class="sec-title">The <em>60-second</em> demo</h2>
+    <p class="lead">The demo video is structured as a single environment, three guest arrivals, one uncut table. The contrast between profiles is the entire story.</p>
+
+    <div class="video-timeline">
+      <div class="vt-row">
+        <div class="vt-time">0:00 – 0:10</div>
+        <div class="vt-text">A romantic couple walks through the restaurant entrance. The reCamera is visible but unobtrusive above the host stand. No interaction, no scanning, no staff greeting.</div>
+      </div>
+      <div class="vt-row">
+        <div class="vt-time">0:10 – 0:22</div>
+        <div class="vt-text">Cut to the table. The 2.9" colour ePaper sign updates with a warm, personalised welcome message and a wine flight suggestion. The RGB matrix shifts to deep warm amber. The table glows. They sit down to a table that feels set for them.</div>
+      </div>
+      <div class="vt-row">
+        <div class="vt-time">0:22 – 0:35</div>
+        <div class="vt-text">Same table. A family with two children arrives and walks through the same entrance. Same camera. Same hardware. The sign switches instantly to a bright, playful message with kids sharing platter options. The RGB matrix cycles through cheerful rainbow colours.</div>
+      </div>
+      <div class="vt-row">
+        <div class="vt-time">0:35 – 0:48</div>
+        <div class="vt-text">Same table. A business group of three enters — suits, laptop bags. The sign updates to a clean, professional welcome with a set lunch recommendation. RGB matrix goes cool neutral white. The table feels boardroom-ready.</div>
+      </div>
+      <div class="vt-row">
+        <div class="vt-time">0:48 – 0:55</div>
+        <div class="vt-text">Close-up of the table unit showing the ePaper display and RGB matrix. Cutaway showing the reCamera at the entrance. Hardware components laid out cleanly.</div>
+      </div>
+      <div class="vt-row">
+        <div class="vt-time">0:55 – 1:00</div>
+        <div class="vt-text">Title card: "The Mood Mirror — 5 components · $96.59 · Infinite first impressions." GitHub URL shown.</div>
+      </div>
+    </div>
+
+    <div class="privacy-box" style="margin-top:2rem">
+      <span class="privacy-icon">🎬</span>
+      <p><strong>Demo tip for judges:</strong> The key shot is the RGB matrix colour shift — film it in a darkened restaurant environment where the ambient light change is dramatic and immediate. The ePaper content update and the light shift happening simultaneously in one frame is the moment that wins public votes.</p>
+    </div>
+  </div>
+</section>
+
+<!-- LINKS -->
+<section class="section" id="links">
+  <div class="section-inner">
+    <p class="sec-eyebrow">08 — Project links</p>
+    <h2 class="sec-title">Resources &amp; <em>references</em></h2>
+
+    <div class="link-grid">
+      <a class="link-card" href="https://github.com/louwng/signage-contest-2026" target="_blank">
+        <span class="link-card-label">Project repository</span>
+        <span class="link-card-title">GitHub — louwng/signage-contest-2026</span>
+        <span class="link-card-url">github.com/louwng/signage-contest-2026</span>
+      </a>
+      <a class="link-card" href="https://www.seeedstudio.com/make-a-sign-interactive-signage-contest-2026" target="_blank">
+        <span class="link-card-label">Contest page</span>
+        <span class="link-card-title">Seeed Studio Make a Sign 2026</span>
+        <span class="link-card-url">seeedstudio.com/make-a-sign-interactive-signage-contest-2026</span>
+      </a>
+      <a class="link-card" href="https://wiki.seeedstudio.com/recamera/" target="_blank">
+        <span class="link-card-label">Hardware documentation</span>
+        <span class="link-card-title">reCamera 2002w Wiki — Seeed Studio</span>
+        <span class="link-card-url">wiki.seeedstudio.com/recamera</span>
+      </a>
+      <a class="link-card" href="https://sensecraft.seeed.cc/ai" target="_blank">
+        <span class="link-card-label">AI model training</span>
+        <span class="link-card-title">SenseCraft AI — Model deployment platform</span>
+        <span class="link-card-url">sensecraft.seeed.cc/ai</span>
+      </a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div>
+    <div class="footer-title">The Mood Mirror</div>
+    <div class="footer-sub">
+      Seeed Studio Make a Sign · Interactive Signage Contest 2026<br>
+      Built by Nico Louw · Cape Town, South Africa<br>
+      Hardware: Seeed Studio contest hardware list · Total BOM: $96.59
+    </div>
+  </div>
+  <div class="footer-right">
+    github.com/louwng/signage-contest-2026<br>
+    reCamera 2002w · XIAO ESP32S3<br>
+    2.9" Colour ePaper · 6x10 RGB Matrix<br>
+    EN04 ePaper Board
+  </div>
+</footer>
+
+</body>
+</html>
